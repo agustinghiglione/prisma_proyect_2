@@ -7,23 +7,13 @@ import {
   CalendarCheck,
   Check,
   CheckCircle2,
-  Instagram,
   Loader2,
-  FileStack,
-  LayoutDashboard,
-  MessagesSquare,
-  Receipt,
   ScanSearch,
-  Star,
-  UserRound,
   Workflow,
 } from 'lucide-react';
-
-// Fotos: Unsplash (licencia libre de Unsplash). Se sirven desde su CDN.
-const FOTO_WEB =
-  'https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?auto=format&fit=crop&w=1200&q=70';
-const FOTO_ANALISIS =
-  'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=60';
+import WebEnTresDias from './tecnologia/WebEnTresDias';
+import MuestrarioDisenos from './tecnologia/MuestrarioDisenos';
+import SistemasPrisma from './tecnologia/SistemasPrisma';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -48,33 +38,11 @@ const INFORME = [
   'El presupuesto de la nueva versión',
 ];
 
-/**
- * Automatizaciones agrupadas por necesidad del negocio (no por rubro).
- * Referentes: Cuenta Norte (carga de comprobantes, conciliaciones, reportes)
- * y Las Contas (bots que ahorran horas). Se hacen con n8n siempre que se
- * pueda, o con desarrollos a medida.
- */
-const AUTOMATIZACIONES = [
-  {
-    icon: MessagesSquare,
-    titulo: 'Vender y atender',
-    texto: 'Un asistente responde en tu web, WhatsApp o Instagram, toma turnos y pedidos, y te pasa lo que necesita una persona.',
-  },
-  {
-    icon: Receipt,
-    titulo: 'Cobrar y facturar',
-    texto: 'Cuando te pagan, la factura sale sola y le llega al cliente. Y un recordatorio amable para quien te debe.',
-  },
-  {
-    icon: FileStack,
-    titulo: 'Administración sin carga manual',
-    texto: 'Las facturas de tus proveedores se leen y se cargan solas, y te avisamos antes de cada vencimiento.',
-  },
-  {
-    icon: LayoutDashboard,
-    titulo: 'Tus números al día',
-    texto: 'Ventas, caja y gastos en un tablero que se actualiza solo, con un resumen por mail cada semana.',
-  },
+/** Sistemas que Prisma ya usa en su propio trabajo: prueba de que funcionan. */
+const PROPIOS = [
+  { icon: Bot, texto: 'Un panel que detecta cuando un cliente responde y le manda el link para agendar.' },
+  { icon: CalendarCheck, texto: 'Una agenda que confirma cada reunión y manda recordatorios sola.' },
+  { icon: Workflow, texto: 'La publicación de nuestras redes, que sale de una carpeta a Instagram y Facebook.' },
 ];
 
 interface TecnologiaSectionProps {
@@ -82,171 +50,153 @@ interface TecnologiaSectionProps {
 }
 
 /**
- * Servicios concretos del área de Tecnología: web a medida en 3 días hábiles,
- * análisis de una web existente (pedido por formulario; el informe se arma
- * con la skill "cazador de webs" y se manda por mail cuando está listo, sin
- * prometer plazo) y automatización de tareas (n8n siempre que se pueda).
+ * Destacados de Tecnología. Muestra en vez de prometer:
+ *  1. Web en 3 días: un navegador que arma una web día por día.
+ *  2. Muestrario de diseños por rubro (marcas ficticias, aclarado en pantalla).
+ *  3. Sistemas Prisma: automatizaciones a medida, con los sistemas que ya usamos.
+ *  4. Análisis gratis de una web existente (formulario).
  */
 export default function TecnologiaSection({ onConsultar }: TecnologiaSectionProps) {
+  const aparecer = {
+    initial: { opacity: 0, y: 24 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport: { once: true, amount: 0.15 },
+    transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as const },
+  };
+
   return (
-    <section id="tecnologia" className="bg-sand px-6 pt-4 pb-20 lg:px-10">
+    <section id="tecnologia" className="bg-sand px-6 pt-4 pb-24 lg:px-10">
       <div className="mx-auto max-w-6xl">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
             Destacados de Tecnología
           </p>
-          <h2 className="mt-3 font-heading text-3xl font-bold text-primary sm:text-4xl">
-            Tu negocio, también en digital.
+          <h2 className="mt-3 font-heading text-3xl font-bold text-primary sm:text-5xl sm:leading-[1.05]">
+            Tu web en 3 días.<br />
+            <span className="text-ink-soft">Tus tareas, en piloto automático.</span>
           </h2>
-          <p className="mt-4 leading-relaxed text-ink-soft">
-            Tres servicios para empezar ya: concretos, rápidos y pensados para negocios como el tuyo.
+          <p className="mt-5 max-w-xl leading-relaxed text-ink-soft">
+            Preferimos mostrarte cómo trabajamos antes que prometerlo. Mirá cómo se arma una web y
+            cómo se conectan los sistemas que hacen el trabajo repetitivo por vos.
           </p>
         </div>
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-2">
-          {/* 1 · Web nueva en 3 días */}
-          <motion.article
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.5 }}
-            className="flex flex-col overflow-hidden rounded-3xl border border-border bg-white shadow-soft lg:row-span-2"
-          >
-            <div className="relative h-56 shrink-0 sm:h-64 lg:h-auto lg:min-h-64 lg:flex-1">
-              <img
-                src={FOTO_WEB}
-                alt="Diseño de una página web en una computadora portátil"
-                loading="lazy"
-                className="absolute inset-0 h-full w-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-primary-dark/70 via-primary-dark/10 to-transparent" />
-              <span className="absolute bottom-5 left-6 flex items-baseline gap-1.5 rounded-2xl bg-gold px-4 py-2 font-heading text-primary-dark shadow-soft">
-                <span className="text-3xl font-extrabold leading-none">3</span>
-                <span className="text-sm font-bold">días hábiles</span>
-              </span>
-            </div>
-            <div className="flex flex-col p-7 sm:p-9">
-              <h3 className="font-heading text-2xl font-bold text-ink">
-                ¿No tenés página web? Te la hacemos en 3 días.
-              </h3>
-              <p className="mt-3 leading-relaxed text-ink-soft">
-                Después de la primera conversación, nos pasás lo que tengas (logo, fotos, textos) y en
-                3 días hábiles recibís la primera versión de tu web. Desde ahí la seguimos ajustando
-                con vos todas las veces que haga falta.
-              </p>
-              <ul className="mt-6 grid gap-2.5 sm:grid-cols-2">
-                {INCLUYE_WEB.map((item) => (
-                  <li key={item} className="flex items-start gap-2 text-sm leading-relaxed text-ink">
-                    <Check size={15} strokeWidth={2.5} className="mt-0.5 shrink-0 text-green" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-6 text-xs font-semibold uppercase tracking-wide text-primary">
-                Tu dirección en internet
-              </p>
-              <div className="mt-3 grid gap-2">
-                {DOMINIOS.map(({ ejemplo, detalle }) => (
-                  <div key={ejemplo} className="rounded-xl border border-border bg-sand/60 px-4 py-3">
-                    <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                      <span className="break-all font-heading text-sm font-semibold text-ink">{ejemplo}</span>
-                      <span className="text-xs text-ink-soft">{detalle}</span>
-                    </p>
-                  </div>
-                ))}
-              </div>
-              <button
-                onClick={() => onConsultar('Quiero una página web para mi negocio: ')}
-                className="mt-8 inline-flex items-center gap-2 self-start rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5"
-              >
-                Quiero mi página web <ArrowRight size={16} />
-              </button>
-            </div>
-          </motion.article>
-
-          {/* 2 · Análisis de una web existente */}
-          <motion.article
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-            className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary-dark to-primary p-7 text-white shadow-soft sm:p-9"
-          >
-            <img
-              src={FOTO_ANALISIS}
-              alt=""
-              aria-hidden
-              loading="lazy"
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.10] mix-blend-luminosity"
-            />
-            <div className="pointer-events-none absolute -top-24 -right-20 h-64 w-64 rounded-full bg-gold/15 blur-3xl" />
-            <div className="relative">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gold/20 text-gold">
-                <ScanSearch size={20} strokeWidth={1.75} />
-              </span>
-              <h3 className="mt-5 font-heading text-2xl font-bold text-white">
-                ¿Ya tenés web, pero no te convence?
-              </h3>
-              <p className="mt-3 leading-relaxed text-white/80">
-                Pegá el link y analizamos tu web como la ve un cliente que llega por primera vez, en el
-                celular y en la computadora. En hasta 3 días hábiles te llega por mail el informe en
-                PDF. Sin costo.
-              </p>
-              <ul className="mt-5 grid gap-2">
-                {INFORME.map((item) => (
-                  <li key={item} className="flex items-start gap-2 text-sm leading-relaxed text-white/90">
-                    <Check size={15} strokeWidth={2.5} className="mt-0.5 shrink-0 text-gold" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <FormularioAnalisis />
-            </div>
-          </motion.article>
-
-          {/* 3 · Automatización */}
-          <motion.article
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            className="rounded-3xl border border-border bg-white p-7 shadow-soft sm:p-9"
-          >
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <Workflow size={20} strokeWidth={1.75} />
+        {/* 1 · Web en 3 días */}
+        <motion.div {...aparecer} className="mt-12 grid items-start gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
+          <div>
+            <span className="inline-flex items-baseline gap-1.5 rounded-2xl bg-gold px-4 py-2 font-heading text-primary-dark shadow-soft">
+              <span className="text-3xl font-extrabold leading-none">3</span>
+              <span className="text-sm font-bold">días hábiles</span>
             </span>
-            <h3 className="mt-5 font-heading text-2xl font-bold text-ink">
-              ¿Tareas repetitivas que te quitan tiempo?
+            <h3 className="mt-5 font-heading text-2xl font-bold text-ink sm:text-3xl">
+              ¿No tenés página web? Te la hacemos en 3 días.
             </h3>
             <p className="mt-3 leading-relaxed text-ink-soft">
-              Concentrate en lo que de verdad te importa. Lo que se repite todos los días lo
-              automatizamos nosotros, en cuatro frentes:
+              Después de la primera conversación nos pasás lo que tengas (logo, fotos, textos) y en
+              3 días hábiles recibís la primera versión. Desde ahí la ajustamos con vos todas las
+              veces que haga falta.
             </p>
-
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              {AUTOMATIZACIONES.map(({ icon: Icon, titulo, texto }) => (
-                <div key={titulo}>
-                  <p className="flex items-start gap-2 font-heading text-sm font-semibold text-ink">
-                    <Icon size={16} className="mt-0.5 shrink-0 text-primary" strokeWidth={1.75} />
-                    <span>{titulo}</span>
-                  </p>
-                  <p className="mt-1 text-sm leading-relaxed text-ink-soft">{texto}</p>
-                </div>
+            <ul className="mt-6 grid gap-2.5 sm:grid-cols-2">
+              {INCLUYE_WEB.map((item) => (
+                <li key={item} className="flex items-start gap-2 text-sm leading-relaxed text-ink">
+                  <Check size={15} strokeWidth={2.5} className="mt-0.5 shrink-0 text-green" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 grid gap-2">
+              {DOMINIOS.map(({ ejemplo, detalle }) => (
+                <p key={ejemplo} className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-xl border border-border bg-white/70 px-4 py-3">
+                  <span className="break-all font-heading text-sm font-semibold text-ink">{ejemplo}</span>
+                  <span className="text-xs text-ink-soft">{detalle}</span>
+                </p>
               ))}
             </div>
-
-            <p className="mt-6 rounded-2xl bg-sand/70 px-4 py-3 text-sm text-ink-soft">
-              Empezamos por la tarea que más tiempo te quita. Si funciona, seguimos con la próxima.
-            </p>
-
             <button
-              onClick={() => onConsultar('Quiero automatizar esto en mi negocio: ')}
-              className="mt-7 inline-flex items-center gap-2 rounded-full border border-primary px-6 py-3 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-white"
+              onClick={() => onConsultar('Quiero una página web para mi negocio: ')}
+              className="mt-8 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5"
             >
-              Contanos qué querés automatizar <ArrowRight size={16} />
+              Quiero mi página web <ArrowRight size={16} />
             </button>
-          </motion.article>
-        </div>
+          </div>
+          <WebEnTresDias />
+        </motion.div>
+
+        {/* 2 · Muestrario por rubro */}
+        <motion.div {...aparecer} className="mt-20">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h3 className="font-heading text-xl font-bold text-ink sm:text-2xl">Un diseño distinto para cada rubro</h3>
+            <p className="text-xs text-ink-soft">Ejemplos con marcas ficticias. Tu web se hace con tu marca, tus fotos y tus colores.</p>
+          </div>
+          <div className="mt-6 -mx-6 lg:-mx-10">
+            <MuestrarioDisenos />
+          </div>
+        </motion.div>
+
+        {/* 3 · Sistemas Prisma */}
+        <motion.article
+          {...aparecer}
+          className="relative mt-20 overflow-hidden rounded-[2rem] bg-primary-dark px-6 py-12 text-white shadow-soft sm:px-10 lg:py-14"
+        >
+          <div className="pointer-events-none absolute -top-32 -right-24 h-80 w-80 rounded-full bg-gold/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-32 -left-24 h-80 w-80 rounded-full bg-primary/40 blur-3xl" />
+          <div className="relative mx-auto max-w-2xl text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">Soluciones a medida</p>
+            <h3 className="mt-3 font-heading text-2xl font-bold text-white sm:text-4xl">
+              Lo que se repite todos los días, que lo haga un sistema.
+            </h3>
+            <p className="mt-4 leading-relaxed text-white/75">
+              No vendemos un programa armado: primero entendemos cómo funciona tu negocio y después
+              conectamos lo que ya usás. Empezamos por la tarea que más tiempo te quita.
+            </p>
+          </div>
+          <div className="relative mt-10">
+            <SistemasPrisma onConsultar={() => onConsultar('Quiero automatizar esto en mi negocio: ')} />
+          </div>
+          <div className="relative mt-10 border-t border-white/10 pt-8">
+            <p className="text-center text-xs font-semibold uppercase tracking-[0.16em] text-white/50">
+              Los usamos primero en Consultora Prisma
+            </p>
+            <ul className="mt-5 grid gap-3 sm:grid-cols-3">
+              {PROPIOS.map(({ icon: Icon, texto }) => (
+                <li key={texto} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 text-sm leading-relaxed text-white/85">
+                  <Icon size={18} strokeWidth={1.75} className="mt-0.5 shrink-0 text-gold" />
+                  {texto}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </motion.article>
+
+        {/* 4 · Análisis de una web existente */}
+        <motion.article
+          {...aparecer}
+          className="mt-8 grid overflow-hidden rounded-[2rem] border border-border bg-white shadow-soft lg:grid-cols-2"
+        >
+          <div className="p-7 sm:p-10">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <ScanSearch size={20} strokeWidth={1.75} />
+            </span>
+            <h3 className="mt-5 font-heading text-2xl font-bold text-ink">¿Ya tenés web, pero no te convence?</h3>
+            <p className="mt-3 leading-relaxed text-ink-soft">
+              Analizamos tu web como la ve un cliente que llega por primera vez, en el celular y en la
+              computadora. En hasta 3 días hábiles te llega por mail el informe en PDF. Sin costo.
+            </p>
+            <ul className="mt-5 grid gap-2">
+              {INFORME.map((item) => (
+                <li key={item} className="flex items-start gap-2 text-sm leading-relaxed text-ink">
+                  <Check size={15} strokeWidth={2.5} className="mt-0.5 shrink-0 text-green" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="relative flex flex-col justify-center bg-gradient-to-br from-primary-dark to-primary p-7 sm:p-10">
+            <div className="pointer-events-none absolute -top-20 -right-16 h-56 w-56 rounded-full bg-gold/15 blur-3xl" />
+            <p className="relative font-heading text-lg font-bold text-white">Pegá el link de tu web</p>
+            <div className="relative"><FormularioAnalisis /></div>
+          </div>
+        </motion.article>
       </div>
     </section>
   );
