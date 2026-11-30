@@ -3,20 +3,20 @@ import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
   BellRing,
-  CalendarCheck,
   CreditCard,
   FileText,
   Globe,
-  Instagram,
-  LayoutDashboard,
   MessageCircle,
+  Package,
   Receipt,
+  Send,
+  UserCheck,
   type LucideIcon,
 } from 'lucide-react';
 
 /**
- * Hub de automatizaciones: a la izquierda lo que pasa en el negocio (alguien
- * escribe, paga, llega una factura), al centro el sistema de Prisma y a la
+ * Hub del asistente y las automatizaciones: a la izquierda lo que pasa en el negocio
+ * (alguien consulta, paga, un pedido avanza), al centro el sistema de Prisma y a la
  * derecha lo que se resuelve solo. Rota entre ejemplos y se puede tocar.
  * Idea adaptada de "Automation Hub Hero" (21st.dev, wrapcoders).
  */
@@ -25,32 +25,37 @@ interface Regla {
   accion: { nombre: string; icono: LucideIcon };
   titulo: string;
   texto: string;
+  pasos: string[];
 }
 
 const REGLAS: Regla[] = [
   {
-    disparo: { nombre: 'Te escriben por WhatsApp', icono: MessageCircle },
-    accion: { nombre: 'Turno agendado', icono: CalendarCheck },
-    titulo: 'Respondés al instante',
-    texto: 'Un asistente contesta las preguntas de siempre, ofrece horarios y deja el turno en tu agenda.',
+    disparo: { nombre: 'Un cliente consulta por WhatsApp o Instagram', icono: MessageCircle },
+    accion: { nombre: 'Respuesta, turno o derivación al encargado', icono: UserCheck },
+    titulo: 'Responde como lo harías vos',
+    texto: 'Entiende la consulta, conoce tus productos y horarios, y responde. Si tiene una duda, te pregunta a vos o se la pasa a tu encargado.',
+    pasos: ['Entiende', 'Responde', 'Si duda, te consulta'],
+  },
+  {
+    disparo: { nombre: 'Mandaste un presupuesto', icono: FileText },
+    accion: { nombre: 'Seguimiento al cliente', icono: Send },
+    titulo: 'Ningún presupuesto queda en el aire',
+    texto: 'Si el cliente no contesta, le vuelve a escribir a los días, con tu tono, y te avisa apenas responde.',
+    pasos: ['Espera', 'Retoma', 'Te avisa'],
   },
   {
     disparo: { nombre: 'Te pagan con Mercado Pago', icono: CreditCard },
     accion: { nombre: 'Factura enviada', icono: Receipt },
     titulo: 'Cobrás y se factura solo',
     texto: 'Con cada pago sale la factura y le llega al cliente por mail, sin que la cargues a mano.',
+    pasos: ['Cobra', 'Factura', 'Envía'],
   },
   {
-    disparo: { nombre: 'Te llega una factura de un proveedor', icono: FileText },
-    accion: { nombre: 'Aviso antes del vencimiento', icono: BellRing },
-    titulo: 'Nada se te vence',
-    texto: 'La factura se lee y se carga sola, y te avisamos unos días antes de que venza.',
-  },
-  {
-    disparo: { nombre: 'Consultas por Instagram y la web', icono: Instagram },
-    accion: { nombre: 'Tablero con tus números', icono: LayoutDashboard },
-    titulo: 'Ves todo en un lugar',
-    texto: 'Consultas, ventas y gastos en un tablero que se actualiza solo, con un resumen semanal.',
+    disparo: { nombre: 'Un pedido o trámite avanza', icono: Package },
+    accion: { nombre: 'El cliente recibe la novedad', icono: BellRing },
+    titulo: 'Tu cliente siempre sabe cómo va',
+    texto: 'Cuando algo avanza, el cliente recibe el aviso y vos no tenés que escribirle uno por uno.',
+    pasos: ['Detecta', 'Avisa', 'Registra'],
   },
 ];
 
@@ -100,29 +105,46 @@ export default function SistemasPrisma({ onConsultar }: { onConsultar: () => voi
   const regla = REGLAS[activa];
   const elegir = (i: number) => { setActiva(i); setPausa(true); };
 
+  const boton = (
+    <button
+      onClick={onConsultar}
+      className="inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-primary-dark transition-transform hover:-translate-y-0.5"
+    >
+      Contanos qué querés automatizar <ArrowRight size={15} />
+    </button>
+  );
+
   const centro = (
     <div className="flex flex-col items-center text-center">
       <span className="rounded-full border border-gold/30 bg-gold/10 px-3 py-1 font-mono text-[11px] font-medium tracking-wide text-gold">
         sistemas prisma
       </span>
-      <motion.h3 key={regla.titulo} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mt-3 font-heading text-2xl font-bold text-white xl:text-[28px]">
+      <motion.h3 key={regla.titulo} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mt-3 font-heading text-xl font-bold text-white xl:text-2xl">
         {regla.titulo}
       </motion.h3>
       <motion.p key={regla.texto} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }} className="mt-2 max-w-xs text-sm leading-relaxed text-white/75">
         {regla.texto}
       </motion.p>
-      <div aria-live="polite" className="mt-4 inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-white/70">
+      <ol className="mt-4 flex items-center gap-1.5 text-[11px] font-semibold text-white/85" aria-label="Pasos">
+        {regla.pasos.map((paso, i) => (
+          <motion.li
+            key={`${regla.titulo}-${paso}`}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 + i * 0.25 }}
+            className="flex items-center gap-1.5"
+          >
+            {i > 0 && <span className="h-px w-3 bg-gold/60" aria-hidden />}
+            <span className={`rounded-full px-2.5 py-1 ${i === regla.pasos.length - 1 ? 'bg-gold text-primary-dark' : 'bg-white/10'}`}>{paso}</span>
+          </motion.li>
+        ))}
+      </ol>
+      <div aria-live="polite" className="mt-3 inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-white/70">
         <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden />
         <span className="font-medium text-white">{regla.disparo.nombre}</span>
         <ArrowRight size={12} aria-hidden />
         <span className="font-medium text-white">{regla.accion.nombre}</span>
       </div>
-      <button
-        onClick={onConsultar}
-        className="mt-5 inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-primary-dark transition-transform hover:-translate-y-0.5"
-      >
-        Contanos qué querés automatizar <ArrowRight size={15} />
-      </button>
     </div>
   );
 
@@ -174,13 +196,17 @@ export default function SistemasPrisma({ onConsultar }: { onConsultar: () => voi
         <span className="absolute right-0 top-1/2 -translate-y-1/2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/40 [writing-mode:vertical-rl]">Lo que se resuelve solo</span>
         <div className="absolute inset-y-0 left-[30.5%] right-[30.5%] flex items-center justify-center px-6">{centro}</div>
       </div>
+      <div className="mt-6 hidden justify-center lg:flex">{boton}</div>
 
       {/* Celular y tablet */}
       <div className="mx-auto flex max-w-md flex-col items-center gap-5 lg:hidden">
         <div className="grid grid-cols-4 gap-4">
           {REGLAS.map((r, i) => <Nodo key={`m-i${i}`} icono={r.disparo.icono} nombre={r.disparo.nombre} activo={activa === i} onActivar={() => elegir(i)} />)}
         </div>
-        <div className="w-full rounded-2xl border border-white/15 bg-white/5 px-5 py-7">{centro}</div>
+        <div className="w-full rounded-2xl border border-white/15 bg-white/5 px-5 py-7">
+          {centro}
+          <div className="mt-5 flex justify-center">{boton}</div>
+        </div>
         <div className="grid grid-cols-4 gap-4">
           {REGLAS.map((r, i) => <Nodo key={`m-d${i}`} icono={r.accion.icono} nombre={r.accion.nombre} activo={activa === i} onActivar={() => elegir(i)} />)}
         </div>

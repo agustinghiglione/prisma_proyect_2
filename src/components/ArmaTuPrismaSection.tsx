@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Check, Plus, Sparkles } from 'lucide-react';
 import { MODULOS, PAQUETES, moduloPorSlug } from '../data/modulos';
 import CrucesSection from './CrucesSection';
+import PrismaVivo from './visuals/PrismaVivo';
 
 interface ArmaTuPrismaSectionProps {
   onConsultar: (contexto: string) => void;
@@ -126,26 +127,14 @@ export default function ArmaTuPrismaSection({ onConsultar }: ArmaTuPrismaSection
               <Sparkles size={14} /> Tu Prisma
             </p>
 
-            {/* Barra de colores: el "espectro" de lo elegido */}
-            <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-white/10">
-              <AnimatePresence initial={false}>
-                {seleccion.map((m) => (
-                  <motion.span
-                    key={m.slug}
-                    initial={{ flexGrow: 0 }}
-                    animate={{ flexGrow: 1 }}
-                    exit={{ flexGrow: 0 }}
-                    transition={{ duration: 0.35 }}
-                    className="h-full"
-                    style={{ backgroundColor: m.color, flexBasis: 0 }}
-                  />
-                ))}
-              </AnimatePresence>
+            {/* El prisma se arma con los colores elegidos */}
+            <div className="mt-4 -mx-2">
+              <PrismaVivo rayos={seleccion.map((m) => ({ slug: m.slug, color: m.color, nombre: m.nombre }))} />
             </div>
 
             {seleccion.length === 0 ? (
               <p className="mt-5 text-sm leading-relaxed text-white/75">
-                Todavía no elegiste módulos. Tocá los que necesitás o elegí un paquete más abajo.
+                La luz todavía pasa sin dividirse. Tocá los módulos que necesitás, o elegí un paquete más abajo, y mirá cómo se arma tu Prisma.
               </p>
             ) : (
               <>
