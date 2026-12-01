@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
+import { Environment, Lightformer, MeshTransmissionMaterial, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 
 /**
@@ -11,7 +11,9 @@ import * as THREE from 'three';
  *
  * Cambios para la web de Prisma: TypeScript, el fondo de la escena con el tono
  * del Hero y bordes fundidos, sin animación de entrada si el visitante pidió reducir el
- * movimiento, y en celular el gesto vertical sigue haciendo scroll.
+ * movimiento, en celular el gesto vertical sigue haciendo scroll, y para más
+ * realismo: vidrio con transmisión y aberración cromática, reflejos de estudio,
+ * sombra suave y rayos con halo.
  */
 const INTRO_MOVE_SECONDS = 4.5;
 const HOLD_SECONDS = 1.0;
@@ -55,40 +57,54 @@ function createSquarePyramidGeometry() {
 }
 
 function LightBeam({ startX, endX, y, color, width = 0.025 }: { startX: number; endX: number; y: number; color: string; width?: number }) {
+  // Núcleo nítido + halo suave alrededor, para que se lea como luz y no como una barra.
   const length = endX - startX;
   return (
-    <mesh position={[(startX + endX) / 2, y, 0]}>
-      <boxGeometry args={[length, width, width]} />
-      <meshBasicMaterial color={color} transparent opacity={0} depthWrite={false} />
-    </mesh>
+    <group position={[(startX + endX) / 2, y, 0]}>
+      <mesh>
+        <boxGeometry args={[length, width, width]} />
+        <meshBasicMaterial color={color} transparent opacity={0} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <mesh userData={{ halo: true }}>
+        <boxGeometry args={[length, width * 3.2, width * 3.2]} />
+        <meshBasicMaterial color={color} transparent opacity={0} depthWrite={false} toneMapped={false} />
+      </mesh>
+    </group>
   );
 }
 
 function GlassPyramid() {
   const geometry = useMemo(createSquarePyramidGeometry, []);
+  const movil = useMemo(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches, []);
   return (
     <group>
-      <mesh geometry={geometry}>
-        <meshPhysicalMaterial
-          color="#eaf7ff"
-          metalness={0}
-          roughness={0.035}
-          transmission={0.98}
-          thickness={0.8}
-          ior={1.52}
+      <mesh geometry={geometry} castShadow>
+        {/* Vidrio con refracción real de lo que hay detrás, aberración cromática y doble cara. */}
+        <MeshTransmissionMaterial
+          backside
+          backsideThickness={0.6}
+          samples={movil ? 4 : 8}
+          resolution={movil ? 384 : 768}
+          transmission={1}
+          thickness={0.9}
+          roughness={0.03}
+          ior={1.5}
+          chromaticAberration={0.08}
+          anisotropicBlur={0.08}
+          distortion={0.06}
+          distortionScale={0.3}
+          temporalDistortion={0}
           clearcoat={1}
-          clearcoatRoughness={0.025}
-          transparent
-          opacity={1}
-          side={THREE.DoubleSide}
-          attenuationColor="#d8efff"
-          attenuationDistance={5}
+          clearcoatRoughness={0.02}
+          color="#f4fbff"
+          attenuationColor="#dcefff"
+          attenuationDistance={4}
         />
       </mesh>
       {/* Aristas finas para que el vidrio se lea sobre el fondo claro. */}
       <lineSegments>
         <edgesGeometry args={[geometry, 12]} />
-        <lineBasicMaterial color="#a9c9dc" transparent opacity={0.8} />
+        <lineBasicMaterial color="#b9d3e2" transparent opacity={0.55} />
       </lineSegments>
     </group>
   );
@@ -137,8 +153,10 @@ function AnimatedStage({ saltarIntro, onIntroComplete }: { saltarIntro: boolean;
     const whiteOpacity = THREE.MathUtils.clamp((t - 1.7) / 0.8, 0, 0.78);
     if (whiteBeam.current) (whiteBeam.current.material as THREE.MeshBasicMaterial).opacity = whiteOpacity;
     const rainbowOpacity = THREE.MathUtils.clamp((t - 2.8) / 1.0, 0, 0.82);
-    rainbow.current?.children.forEach((beam) => {
-      ((beam as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = rainbowOpacity;
+    rainbow.current?.traverse((obj) => {
+      const m = obj as THREE.Mesh;
+      if (!m.isMesh) return;
+      (m.material as THREE.MeshBasicMaterial).opacity = m.userData.halo ? rainbowOpacity * 0.12 : rainbowOpacity;
     });
   });
 
@@ -159,6 +177,28 @@ function AnimatedStage({ saltarIntro, onIntroComplete }: { saltarIntro: boolean;
       <pointLight position={[-3, 2.2, 2]} intensity={75} color="#d8efff" distance={10} />
       <pointLight position={[3, 2.5, -2]} intensity={55} color="#ffffff" distance={9} />
     </group>
+  );
+}
+
+/** Sombra suave bajo el prisma: una textura con degradé radial (no depende de la placa de video). */
+function SombraSuave() {
+  const textura = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d')!;
+    const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    r.addColorStop(0, 'rgba(34,60,84,0.32)');
+    r.addColorStop(0.55, 'rgba(34,60,84,0.12)');
+    r.addColorStop(1, 'rgba(34,60,84,0)');
+    g.fillStyle = r;
+    g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  }, []);
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.15, 0.002, 0.1]}>
+      <planeGeometry args={[4.2, 4.2]} />
+      <meshBasicMaterial map={textura} transparent depthWrite={false} toneMapped={false} />
+    </mesh>
   );
 }
 
@@ -184,7 +224,15 @@ export default function PrismaScene({ onListo }: { onListo?: () => void }) {
       <hemisphereLight args={['#ffffff', '#d8e4ee', 1.1]} />
       <directionalLight position={[-4, 7, 5]} intensity={2.6} color="#ffffff" />
       <directionalLight position={[4, 5, -4]} intensity={1.8} color="#d9efff" />
+      {/* Reflejos de estudio generados en el momento (sin descargar nada): dan los brillos del vidrio. */}
+      <Environment resolution={256} frames={1}>
+        <Lightformer form="rect" intensity={2.4} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[10, 6, 1]} />
+        <Lightformer form="rect" intensity={1.6} position={[-6, 2, 1]} rotation-y={Math.PI / 2} scale={[8, 3, 1]} />
+        <Lightformer form="rect" intensity={1.2} position={[6, 2, -1]} rotation-y={-Math.PI / 2} scale={[8, 3, 1]} />
+        <Lightformer form="ring" intensity={1.4} color="#e4b15e" position={[3, 3, 5]} scale={2} />
+      </Environment>
       <Piso />
+      <SombraSuave />
       <AnimatedStage
         saltarIntro={saltarIntro}
         onIntroComplete={() => { setIntroComplete(true); onListo?.(); }}
