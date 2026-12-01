@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Check, Gauge } from 'lucide-react';
 import { AREAS, irAArea } from '../data/areas';
 import { moduloPorSlug } from '../data/modulos';
+import PrismaVidrio from './visuals/PrismaVidrio';
 
 interface HeroProps {
   onStartDiagnostic: () => void;
@@ -11,28 +12,8 @@ interface HeroProps {
 
 const CHECKS = ['Diagnóstico gratis', 'Primera conversación sin costo'];
 
-/*
- * Geometría del prisma en la foto (public/img/foto_prisma, 1535 × 1024).
- * La luz dorada (tu consulta) entra por la cara izquierda y sale por la
- * derecha abierta en los seis colores de los módulos: la idea de Prisma
- * hecha imagen. Las coordenadas están en el sistema de la foto, así el SVG
- * de los haces queda alineado a cualquier tamaño.
- */
-const VB_W = 1535;
-const VB_H = 1024;
-const ENTRADA = { x: 470, y: 441 };
-const SALIDA = { x: 818, y: 490 };
-
-/** Orden de los haces de arriba hacia abajo (mismo orden que los chips). */
-const HACES = AREAS.map((a, i) => {
-  const yFin = 372 + i * 76;
-  return {
-    slug: a.slug,
-    color: moduloPorSlug(a.slug)?.color ?? '#345b78',
-    puntos: `${SALIDA.x},${SALIDA.y - 2 + i * 1.2} ${SALIDA.x},${SALIDA.y + 1 + i * 1.2} ${VB_W},${yFin + 30} ${VB_W},${yFin - 30}`,
-    yFin,
-  };
-});
+/** Un haz por área, con el color de su módulo (mismo orden que los chips). */
+const HACES = AREAS.map((a) => ({ slug: a.slug, color: moduloPorSlug(a.slug)?.color ?? '#345b78' }));
 
 export default function Hero({ onStartDiagnostic, onConsultar }: HeroProps) {
   const reducirMovimiento = useReducedMotion();
@@ -47,7 +28,6 @@ export default function Hero({ onStartDiagnostic, onConsultar }: HeroProps) {
   }, [reducirMovimiento, elegido]);
 
   const activo = elegido ?? (reducirMovimiento ? null : HACES[ciclo].slug);
-  const areaActiva = AREAS.find((a) => a.slug === activo);
 
   return (
     <section
@@ -154,7 +134,7 @@ export default function Hero({ onStartDiagnostic, onConsultar }: HeroProps) {
           </div>
         </motion.div>
 
-        {/* El prisma: la consulta entra y sale en los seis módulos */}
+        {/* El prisma de vidrio: la consulta (luz dorada) entra y sale en los seis módulos */}
         <motion.div
           initial={{ opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -162,96 +142,19 @@ export default function Hero({ onStartDiagnostic, onConsultar }: HeroProps) {
           className="relative -mx-6 lg:mx-0 lg:-mr-24"
           aria-hidden
         >
-          <div className="relative aspect-[1535/1024] w-full">
-            <img
-              src="/img/foto_prisma.webp"
-              alt=""
-              fetchPriority="high"
-              className="absolute inset-0 h-full w-full object-cover mix-blend-multiply [filter:brightness(1.12)_contrast(1.04)] [mask-image:radial-gradient(ellipse_46%_52%_at_48%_50%,black_45%,transparent_100%)]"
-            />
-            <svg
-              viewBox={`0 0 ${VB_W} ${VB_H}`}
-              className="absolute inset-0 h-full w-full overflow-visible"
-              preserveAspectRatio="xMidYMid slice"
-            >
-              <defs>
-                <linearGradient id="haz-entrada" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={ENTRADA.x} y2="0">
-                  <stop offset="0" stopColor="#e4b15e" stopOpacity="0" />
-                  <stop offset="0.6" stopColor="#e4b15e" stopOpacity="0.55" />
-                  <stop offset="1" stopColor="#fff6e0" stopOpacity="0.95" />
-                </linearGradient>
-                {HACES.map((h) => (
-                  <linearGradient
-                    key={h.slug}
-                    id={`haz-${h.slug}`}
-                    gradientUnits="userSpaceOnUse"
-                    x1={SALIDA.x}
-                    y1="0"
-                    x2={VB_W}
-                    y2="0"
-                  >
-                    <stop offset="0" stopColor={h.color} stopOpacity="1" />
-                    <stop offset="0.7" stopColor={h.color} stopOpacity="0.8" />
-                    <stop offset="1" stopColor={h.color} stopOpacity="0" />
-                  </linearGradient>
-                ))}
-                <filter id="haz-brillo" x="-20%" y="-50%" width="140%" height="200%">
-                  <feGaussianBlur stdDeviation="10" />
-                </filter>
-              </defs>
-
-              {/* Luz que entra */}
-              <motion.polygon
-                points={`0,300 0,352 ${ENTRADA.x},${ENTRADA.y + 6} ${ENTRADA.x},${ENTRADA.y - 4}`}
-                fill="url(#haz-entrada)"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 1, delay: 0.3 }}
-              />
-              <circle cx={ENTRADA.x} cy={ENTRADA.y} r="16" fill="#fff6e0" opacity="0.9" filter="url(#haz-brillo)" />
-
-              {/* Brillo difuso de los haces */}
-              <g filter="url(#haz-brillo)" opacity="0.55">
-                {HACES.map((h) => (
-                  <polygon key={h.slug} points={h.puntos} fill={h.color} opacity={activo === h.slug ? 0.9 : 0.25} />
-                ))}
-              </g>
-
-              {/* Haces nítidos */}
-              {HACES.map((h, i) => (
-                <motion.polygon
-                  key={h.slug}
-                  points={h.puntos}
-                  fill={`url(#haz-${h.slug})`}
-                  style={{ transformBox: 'fill-box', transformOrigin: 'left center' }}
-                  initial={{ scaleX: 0, opacity: 0 }}
-                  animate={{ scaleX: 1, opacity: activo && activo !== h.slug ? 0.55 : 1 }}
-                  transition={{
-                    scaleX: { duration: 1.1, delay: 0.7 + i * 0.08, ease: [0.16, 1, 0.3, 1] },
-                    opacity: { duration: 0.5 },
-                  }}
+          <div className="relative aspect-[1535/1024] w-full [mask-image:radial-gradient(ellipse_58%_54%_at_50%_50%,black_42%,transparent_100%)]">
+            <PrismaVidrio
+              rayos={HACES.map((h) => ({ color: h.color, nombre: AREAS.find((a) => a.slug === h.slug)?.nombre ?? '' }))}
+              activo={activo ? HACES.findIndex((h) => h.slug === activo) : null}
+              respaldo={
+                <img
+                  src="/img/foto_prisma.webp"
+                  alt=""
+                  fetchPriority="high"
+                  className="absolute inset-0 h-full w-full object-cover mix-blend-multiply [filter:brightness(1.12)_contrast(1.04)]"
                 />
-              ))}
-              <circle cx={SALIDA.x} cy={SALIDA.y} r="12" fill="#ffffff" opacity="0.9" filter="url(#haz-brillo)" />
-            </svg>
-
-            {/* Etiqueta del módulo encendido, al final de su haz */}
-            <AnimatePresence mode="wait">
-              {areaActiva && (
-                <motion.span
-                  key={areaActiva.slug}
-                  initial={{ opacity: 0, x: 8 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -4 }}
-                  transition={{ duration: 0.35 }}
-                  className="absolute right-6 hidden -translate-y-1/2 items-center gap-2 rounded-full border border-white/70 bg-white/85 px-3 py-1.5 text-xs font-semibold text-ink shadow-soft backdrop-blur-md sm:flex lg:right-28"
-                  style={{ top: `${(HACES.find((h) => h.slug === areaActiva.slug)!.yFin / VB_H) * 100}%` }}
-                >
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: moduloPorSlug(areaActiva.slug)?.color }} />
-                  {areaActiva.nombre}
-                </motion.span>
-              )}
-            </AnimatePresence>
+              }
+            />
           </div>
         </motion.div>
       </div>
