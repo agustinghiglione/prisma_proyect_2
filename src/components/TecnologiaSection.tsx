@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { evento } from '../lib/analytics';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -156,12 +156,11 @@ export default function TecnologiaSection({ onConsultar }: TecnologiaSectionProp
 
 /**
  * Análisis gratis: arranca como una tarjeta compacta que llama la atención y se
- * despliega al pasar el mouse (con una pausa corta) o al tocarla. Una vez
- * abierta queda abierta, para no perder lo que se escribió en el formulario.
+ * despliega al tocarla. Una vez abierta queda abierta, para no perder lo que se
+ * escribió en el formulario.
  */
 function AnalisisDesplegable() {
   const [abierto, setAbierto] = useState(false);
-  const espera = useRef<number | undefined>(undefined);
   const abrir = () => setAbierto(true);
 
   return (
@@ -171,8 +170,6 @@ function AnalisisDesplegable() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.3 }}
       transition={{ layout: { duration: 0.45, ease: [0.16, 1, 0.3, 1] } }}
-      onMouseEnter={() => { if (!abierto && window.matchMedia('(pointer: fine)').matches) espera.current = window.setTimeout(abrir, 350); }}
-      onMouseLeave={() => window.clearTimeout(espera.current)}
       className={`relative mx-auto mt-8 overflow-hidden border border-border bg-white shadow-soft ${abierto ? 'rounded-[2rem]' : 'max-w-3xl rounded-3xl sm:rounded-full'}`}
     >
       <AnimatePresence mode="wait" initial={false}>
@@ -185,7 +182,7 @@ function AnalisisDesplegable() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="group flex w-full items-center gap-4 py-3 pr-3 pl-4 text-left sm:pl-5"
+            className="group flex w-full items-center gap-4 py-3 pr-3 pl-4 text-left transition-colors hover:bg-sand/60 sm:pl-5"
           >
             <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-dark text-gold">
               <ScanSearch size={20} strokeWidth={1.75} />
