@@ -3,7 +3,36 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Check, Gauge } from 'lucide-react';
 import { AREAS, irAArea } from '../data/areas';
 import { moduloPorSlug } from '../data/modulos';
-import PrismaVidrio from './visuals/PrismaVidrio';
+import { Component, lazy, Suspense, type ReactNode } from 'react';
+
+// three.js pesa: el prisma 3D se descarga aparte, después del resto del Hero.
+const PrismaVisual3D = lazy(() => import('./prisma3d/PrismaVisual3D'));
+
+/** Foto del prisma: se muestra mientras carga el 3D o si el navegador no puede dibujarlo. */
+const FOTO_PRISMA = (
+  <img
+    src="/img/foto_prisma.webp"
+    alt=""
+    fetchPriority="high"
+    className="absolute inset-0 h-full w-full object-contain mix-blend-multiply [filter:brightness(1.12)_contrast(1.04)] [mask-image:radial-gradient(ellipse_55%_55%_at_50%_50%,black_45%,transparent_100%)]"
+  />
+);
+
+function hayWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    return Boolean(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
+
+/** Si el 3D falla (GPU, memoria), queda la foto en lugar de romper el Hero. */
+class ErrorDel3D extends Component<{ respaldo: ReactNode; children: ReactNode }, { error: boolean }> {
+  state = { error: false };
+  static getDerivedStateFromError() { return { error: true }; }
+  render() { return this.state.error ? this.props.respaldo : this.props.children; }
+}
 
 interface HeroProps {
   onStartDiagnostic: () => void;
@@ -27,6 +56,7 @@ export default function Hero({ onStartDiagnostic, onConsultar }: HeroProps) {
     return () => window.clearInterval(t);
   }, [reducirMovimiento, elegido]);
 
+  const [conWebGL] = useState(hayWebGL);
   const activo = elegido ?? (reducirMovimiento ? null : HACES[ciclo].slug);
 
   return (
@@ -134,28 +164,23 @@ export default function Hero({ onStartDiagnostic, onConsultar }: HeroProps) {
           </div>
         </motion.div>
 
-        {/* El prisma de vidrio: la consulta (luz dorada) entra y sale en los seis módulos */}
+        {/* El prisma 3D: la luz entra blanca y sale en colores; después se puede girar */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.97 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
-          className="relative -mx-6 lg:mx-0 lg:-mr-24"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 1 }}
+          className="relative -mx-6 aspect-square sm:aspect-[5/4] lg:mx-0 lg:-mr-16"
           aria-hidden
         >
-          <div className="relative aspect-[1535/1024] w-full [mask-image:radial-gradient(ellipse_58%_54%_at_50%_50%,black_42%,transparent_100%)]">
-            <PrismaVidrio
-              rayos={HACES.map((h) => ({ color: h.color, nombre: AREAS.find((a) => a.slug === h.slug)?.nombre ?? '' }))}
-              activo={activo ? HACES.findIndex((h) => h.slug === activo) : null}
-              respaldo={
-                <img
-                  src="/img/foto_prisma.webp"
-                  alt=""
-                  fetchPriority="high"
-                  className="absolute inset-0 h-full w-full object-cover mix-blend-multiply [filter:brightness(1.12)_contrast(1.04)]"
-                />
-              }
-            />
-          </div>
+          {conWebGL ? (
+            <ErrorDel3D respaldo={FOTO_PRISMA}>
+              <Suspense fallback={FOTO_PRISMA}>
+                <PrismaVisual3D />
+              </Suspense>
+            </ErrorDel3D>
+          ) : (
+            FOTO_PRISMA
+          )}
         </motion.div>
       </div>
     </section>
