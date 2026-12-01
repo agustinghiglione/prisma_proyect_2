@@ -8,7 +8,7 @@ import { Component, lazy, Suspense, type ReactNode } from 'react';
 // three.js pesa: el prisma 3D se descarga aparte, después del resto del Hero.
 const PrismaVisual3D = lazy(() => import('./prisma3d/PrismaVisual3D'));
 
-/** Foto del prisma: se muestra mientras carga el 3D o si el navegador no puede dibujarlo. */
+/** Foto del prisma: solo si el navegador no puede dibujar el 3D (mientras carga no se muestra nada, para que no aparezca y desaparezca). */
 const FOTO_PRISMA = (
   <img
     src="/img/foto_prisma.webp"
@@ -43,6 +43,7 @@ const CHECKS = ['Diagnóstico gratis', 'Primera conversación sin costo'];
 
 /** Un haz por área, con el color de su módulo (mismo orden que los chips). */
 const HACES = AREAS.map((a) => ({ slug: a.slug, color: moduloPorSlug(a.slug)?.color ?? '#345b78' }));
+const RAYOS_3D = AREAS.map((a, i) => ({ color: HACES[i].color, nombre: a.nombre }));
 
 export default function Hero({ onStartDiagnostic, onConsultar }: HeroProps) {
   const reducirMovimiento = useReducedMotion();
@@ -174,8 +175,8 @@ export default function Hero({ onStartDiagnostic, onConsultar }: HeroProps) {
         >
           {conWebGL ? (
             <ErrorDel3D respaldo={FOTO_PRISMA}>
-              <Suspense fallback={FOTO_PRISMA}>
-                <PrismaVisual3D />
+              <Suspense fallback={null}>
+                <PrismaVisual3D rayos={RAYOS_3D} activo={activo ? HACES.findIndex((h) => h.slug === activo) : null} />
               </Suspense>
             </ErrorDel3D>
           ) : (

@@ -4,8 +4,9 @@ import { Environment, Lightformer, MeshTransmissionMaterial, OrbitControls } fro
 import * as THREE from 'three';
 
 /**
- * Escena 3D del Hero: pirámide de vidrio (base cuadrada), haz blanco que entra
- * y siete rayos de color que salen. La cámara arranca desde arriba, gira y baja
+ * Escena 3D del Hero: pirámide de vidrio (base cuadrada), haz blanco que entra,
+ * cruza el vidrio y sale abierto en un rayo por servicio, con el color de cada
+ * uno; el servicio elegido en el Hero enciende su rayo. La cámara arranca desde arriba, gira y baja
  * a una vista de tres cuartos; después de una pausa se puede girar con el mouse
  * o el dedo. Basado en el paquete "prisma-hero-3d" del programador.
  *
@@ -19,15 +20,10 @@ const INTRO_MOVE_SECONDS = 4.5;
 const HOLD_SECONDS = 1.0;
 const INTRO_SECONDS = INTRO_MOVE_SECONDS + HOLD_SECONDS;
 
-const SPECTRUM = [
-  '#ff2929', // rojo, abajo
-  '#ff8a22', // naranja
-  '#ffd52b', // amarillo
-  '#42c96b', // verde
-  '#43d8df', // celeste
-  '#3478ff', // azul
-  '#9257e8', // violeta, arriba
-];
+// Puntos donde la luz entra y sale del prisma (en el plano z = 0, sobre las caras izquierda y derecha).
+const ENTRADA = new THREE.Vector3(-0.565, 1.02, 0);
+const SALIDA = new THREE.Vector3(0.585, 0.96, 0);
+const LARGO_RAYO = 3.9;
 
 const START = new THREE.Vector3(0.05, 7.2, 0.15);
 const FINISH = new THREE.Vector3(4.25, 3.15, 6.0);
@@ -56,20 +52,28 @@ function createSquarePyramidGeometry() {
   return geometry;
 }
 
-function LightBeam({ startX, endX, y, color, width = 0.025 }: { startX: number; endX: number; y: number; color: string; width?: number }) {
-  // Núcleo nítido + halo suave alrededor, para que se lea como luz y no como una barra.
-  const length = endX - startX;
+export interface RayoPrisma {
+  color: string;
+  nombre: string;
+}
+
+const EJE_CILINDRO = new THREE.Vector3(0, 1, 0);
+
+/** Cilindro entre dos puntos (núcleo o halo de un rayo). */
+function Tramo({ desde, hasta, radio, color, nombre }: { desde: THREE.Vector3; hasta: THREE.Vector3; radio: number; color: string; nombre: string }) {
+  const { posicion, giro, largo } = useMemo(() => {
+    const d = hasta.clone().sub(desde);
+    return {
+      posicion: desde.clone().add(hasta).multiplyScalar(0.5),
+      giro: new THREE.Quaternion().setFromUnitVectors(EJE_CILINDRO, d.clone().normalize()),
+      largo: d.length(),
+    };
+  }, [desde, hasta]);
   return (
-    <group position={[(startX + endX) / 2, y, 0]}>
-      <mesh>
-        <boxGeometry args={[length, width, width]} />
-        <meshBasicMaterial color={color} transparent opacity={0} depthWrite={false} toneMapped={false} />
-      </mesh>
-      <mesh userData={{ halo: true }}>
-        <boxGeometry args={[length, width * 3.2, width * 3.2]} />
-        <meshBasicMaterial color={color} transparent opacity={0} depthWrite={false} toneMapped={false} />
-      </mesh>
-    </group>
+    <mesh name={nombre} position={posicion} quaternion={giro}>
+      <cylinderGeometry args={[radio, radio, largo, 12, 1, true]} />
+      <meshBasicMaterial color={color} transparent opacity={0} depthWrite={false} toneMapped={false} />
+    </mesh>
   );
 }
 
@@ -79,32 +83,30 @@ function GlassPyramid() {
   return (
     <group>
       <mesh geometry={geometry} castShadow>
-        {/* Vidrio con refracción real de lo que hay detrás, aberración cromática y doble cara. */}
+        {/* Vidrio macizo: refracta lo de atrás, con un leve tinte y sin dejar ver las aristas de atrás. */}
         <MeshTransmissionMaterial
-          backside
-          backsideThickness={0.6}
           samples={movil ? 4 : 8}
           resolution={movil ? 384 : 768}
-          transmission={1}
-          thickness={0.9}
-          roughness={0.03}
+          transmission={0.9}
+          thickness={1.5}
+          roughness={0.07}
           ior={1.5}
-          chromaticAberration={0.08}
+          chromaticAberration={0.05}
           anisotropicBlur={0.08}
           distortion={0.06}
           distortionScale={0.3}
           temporalDistortion={0}
           clearcoat={1}
           clearcoatRoughness={0.02}
-          color="#f4fbff"
-          attenuationColor="#dcefff"
-          attenuationDistance={4}
+          color="#edf4f8"
+          attenuationColor="#cfe3ef"
+          attenuationDistance={1.6}
         />
       </mesh>
       {/* Aristas finas para que el vidrio se lea sobre el fondo claro. */}
       <lineSegments>
         <edgesGeometry args={[geometry, 12]} />
-        <lineBasicMaterial color="#b9d3e2" transparent opacity={0.55} />
+        <lineBasicMaterial color="#c9dce7" transparent opacity={0.45} />
       </lineSegments>
     </group>
   );
@@ -120,13 +122,26 @@ function Piso() {
   );
 }
 
-function AnimatedStage({ saltarIntro, onIntroComplete }: { saltarIntro: boolean; onIntroComplete: () => void }) {
+function AnimatedStage({ saltarIntro, onIntroComplete, rayos, activo, etiqueta }: { saltarIntro: boolean; onIntroComplete: () => void; rayos: RayoPrisma[]; activo: number | null; etiqueta?: React.RefObject<HTMLDivElement | null> }) {
   const group = useRef<THREE.Group>(null);
-  const whiteBeam = useRef<THREE.Mesh>(null);
-  const rainbow = useRef<THREE.Group>(null);
+  const whiteBeam = useRef<THREE.Group>(null);
+  const interior = useRef<THREE.Group>(null);
+  const abanico = useRef<THREE.Group>(null);
+  const proyectado = useMemo(() => new THREE.Vector3(), []);
   const elapsed = useRef(saltarIntro ? INTRO_SECONDS + 1 : 0);
   const notified = useRef(false);
   const posicion = useMemo(() => new THREE.Vector3(), []);
+  const activoRef = useRef(activo);
+  activoRef.current = activo;
+  const brillo = useRef<number[]>(rayos.map(() => 0.8));
+
+  // Abanico: todos los rayos nacen en el mismo punto de la cara de salida y se abren.
+  // El primero de la lista (arriba en los botones) sale arriba.
+  const fines = useMemo(() => rayos.map((_, i) => {
+    const t = rayos.length > 1 ? i / (rayos.length - 1) : 0.5;
+    const ang = THREE.MathUtils.degToRad(9 - t * 26); // de +9° a −17°
+    return SALIDA.clone().add(new THREE.Vector3(Math.cos(ang) * LARGO_RAYO, Math.sin(ang) * LARGO_RAYO, (t - 0.5) * 0.25));
+  }), [rayos]);
 
   useFrame((state, delta) => {
     elapsed.current += delta;
@@ -150,28 +165,64 @@ function AnimatedStage({ saltarIntro, onIntroComplete }: { saltarIntro: boolean;
       }
     }
 
-    const whiteOpacity = THREE.MathUtils.clamp((t - 1.7) / 0.8, 0, 0.78);
-    if (whiteBeam.current) (whiteBeam.current.material as THREE.MeshBasicMaterial).opacity = whiteOpacity;
-    const rainbowOpacity = THREE.MathUtils.clamp((t - 2.8) / 1.0, 0, 0.82);
-    rainbow.current?.traverse((obj) => {
-      const m = obj as THREE.Mesh;
-      if (!m.isMesh) return;
-      (m.material as THREE.MeshBasicMaterial).opacity = m.userData.halo ? rainbowOpacity * 0.12 : rainbowOpacity;
+    const opBlanca = THREE.MathUtils.clamp((t - 1.7) / 0.8, 0, 1);
+    whiteBeam.current?.children.forEach((m, k) => {
+      ((m as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = opBlanca * (k === 0 ? 0.85 : 0.14);
     });
+    const opInterior = THREE.MathUtils.clamp((t - 2.4) / 0.5, 0, 1);
+    interior.current?.children.forEach((m, k) => {
+      ((m as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = opInterior * (k === 0 ? 0.55 : 0.12);
+    });
+
+    // Los rayos aparecen y el del servicio elegido se enciende; los demás bajan.
+    const opColores = THREE.MathUtils.clamp((t - 2.8) / 1.0, 0, 1);
+    const act = activoRef.current;
+    abanico.current?.children.forEach((rayo, i) => {
+      const meta = act == null ? 0.8 : i === act ? 1 : 0.28;
+      brillo.current[i] += (meta - brillo.current[i]) * Math.min(1, delta * 6);
+      const b = brillo.current[i] * opColores;
+      rayo.children.forEach((m) => {
+        const mesh = m as THREE.Mesh;
+        const halo = mesh.name === 'halo';
+        (mesh.material as THREE.MeshBasicMaterial).opacity = halo ? b * b * 0.22 : b;
+        const grosor = halo ? 1 : 0.75 + brillo.current[i] * 0.5;
+        mesh.scale.set(grosor, 1, grosor);
+      });
+    });
+    // La etiqueta (HTML fuera del canvas) se apoya sobre el rayo encendido.
+    const el = etiqueta?.current;
+    if (el) {
+      if (act != null && opColores > 0.9) {
+        proyectado.copy(SALIDA).lerp(fines[act], 0.45).applyMatrix4(group.current!.matrixWorld).project(state.camera);
+        const x = (proyectado.x * 0.5 + 0.5) * state.size.width;
+        const y = (-proyectado.y * 0.5 + 0.5) * state.size.height;
+        const xs = Math.min(x, state.size.width - el.offsetWidth / 2 - 12);
+        el.style.transform = `translate(${xs}px, ${y}px) translate(-50%, -170%)`;
+        el.style.opacity = '1';
+      } else el.style.opacity = '0';
+    }
   });
 
   return (
     <group ref={group}>
       <GlassPyramid />
-      {/* Haz blanco que entra por la izquierda. */}
-      <mesh ref={whiteBeam} position={[-2.275, 1.02, 0]}>
-        <boxGeometry args={[3.45, 0.045, 0.045]} />
-        <meshBasicMaterial color="#ffffff" transparent opacity={0} depthWrite={false} />
-      </mesh>
-      {/* Siete rayos de color: rojo abajo, violeta arriba. */}
-      <group ref={rainbow}>
-        {SPECTRUM.map((color, index) => (
-          <LightBeam key={color} startX={0.78} endX={4.35} y={0.7 + index * 0.105} color={color} width={0.035} />
+      {/* Haz blanco que entra por la cara izquierda. */}
+      <group ref={whiteBeam}>
+        <Tramo desde={new THREE.Vector3(-4, 1.12, 0)} hasta={ENTRADA} radio={0.022} color="#ffffff" nombre="nucleo" />
+        <Tramo desde={new THREE.Vector3(-4, 1.12, 0)} hasta={ENTRADA} radio={0.07} color="#ffffff" nombre="halo" />
+      </group>
+      {/* Dentro del vidrio: la luz cruza hasta la cara de salida. */}
+      <group ref={interior}>
+        <Tramo desde={ENTRADA} hasta={SALIDA} radio={0.02} color="#fff6dc" nombre="nucleo" />
+        <Tramo desde={ENTRADA} hasta={SALIDA} radio={0.06} color="#ffffff" nombre="halo" />
+      </group>
+      {/* Un rayo por servicio, todos desde el mismo punto de salida. */}
+      <group ref={abanico}>
+        {rayos.map((r, i) => (
+          <group key={r.nombre}>
+            <Tramo desde={SALIDA} hasta={fines[i]} radio={0.02} color={r.color} nombre="nucleo" />
+            <Tramo desde={SALIDA} hasta={fines[i]} radio={0.075} color={r.color} nombre="halo" />
+          </group>
         ))}
       </group>
       <pointLight position={[-3, 2.2, 2]} intensity={75} color="#d8efff" distance={10} />
@@ -212,7 +263,7 @@ function PermitirScrollTactil() {
   return null;
 }
 
-export default function PrismaScene({ onListo }: { onListo?: () => void }) {
+export default function PrismaScene({ onListo, rayos, activo, etiqueta }: { onListo?: () => void; rayos: RayoPrisma[]; activo: number | null; etiqueta?: React.RefObject<HTMLDivElement | null> }) {
   const saltarIntro = useMemo(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const [introComplete, setIntroComplete] = useState(false);
 
@@ -236,6 +287,9 @@ export default function PrismaScene({ onListo }: { onListo?: () => void }) {
       <AnimatedStage
         saltarIntro={saltarIntro}
         onIntroComplete={() => { setIntroComplete(true); onListo?.(); }}
+        rayos={rayos}
+        activo={activo}
+        etiqueta={etiqueta}
       />
       <OrbitControls
         makeDefault
