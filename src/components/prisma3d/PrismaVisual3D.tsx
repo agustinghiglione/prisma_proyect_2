@@ -8,7 +8,7 @@ import PrismaScene, { type RayoPrisma } from './PrismaScene';
  * de la página. Cuando termina la animación de entrada aparece la ayuda para
  * girarlo.
  */
-export default function PrismaVisual3D({ rayos, activo }: { rayos: RayoPrisma[]; activo: number | null }) {
+export default function PrismaVisual3D({ rayos, activo, onListo }: { rayos: RayoPrisma[]; activo: number | null; onListo?: () => void }) {
   const [listo, setListo] = useState(false);
   const etiqueta = useRef<HTMLDivElement>(null);
   const rayo = activo != null ? rayos[activo] : null;
@@ -24,7 +24,7 @@ export default function PrismaVisual3D({ rayos, activo }: { rayos: RayoPrisma[];
         role="img"
       >
         <Suspense fallback={null}>
-          <PrismaScene onListo={() => setListo(true)} rayos={rayos} activo={activo} etiqueta={etiqueta} />
+          <PrismaScene onListo={() => { setListo(true); onListo?.(); }} rayos={rayos} activo={activo} etiqueta={etiqueta} />
         </Suspense>
       </Canvas>
       </div>

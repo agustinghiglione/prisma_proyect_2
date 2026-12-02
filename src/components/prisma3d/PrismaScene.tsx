@@ -152,7 +152,8 @@ function AnimatedStage({ saltarIntro, onIntroComplete, rayos, activo, etiqueta }
     if (t < INTRO_MOVE_SECONDS) {
       if (group.current) group.current.rotation.y = -0.22 + eased * 0.22;
       // De la vista cenital a la vista de tres cuartos, girando alrededor del prisma.
-      posicion.copy(START).lerp(FINISH, eased).applyAxisAngle(EJE_Y, eased * 0.13);
+      // El giro termina en 0 justo al llegar a FINISH: así no hay salto al final.
+      posicion.copy(START).lerp(FINISH, eased).applyAxisAngle(EJE_Y, (eased - 1) * 0.13);
       state.camera.position.copy(posicion);
       state.camera.lookAt(TARGET);
     } else if (!notified.current) {

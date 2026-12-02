@@ -50,15 +50,24 @@ export default function Hero({ onStartDiagnostic, onConsultar }: HeroProps) {
   const [elegido, setElegido] = useState<string | null>(null); // hover / foco del visitante
   const [ciclo, setCiclo] = useState(0); // recorrido automático de los haces
 
+  const [conWebGL] = useState(hayWebGL);
+  // El recorrido automático arranca recién cuando el prisma 3D terminó su
+  // entrada; antes, los chips quedan quietos para no adelantarse a la animación.
+  const [introLista, setIntroLista] = useState(() => !conWebGL);
+  useEffect(() => {
+    if (introLista) return;
+    const t = window.setTimeout(() => setIntroLista(true), 9000); // por si el 3D no llega a cargar
+    return () => window.clearTimeout(t);
+  }, [introLista]);
+
   // Mientras nadie interactúa, los haces se encienden de a uno.
   useEffect(() => {
-    if (reducirMovimiento || elegido) return;
+    if (reducirMovimiento || elegido || !introLista) return;
     const t = window.setInterval(() => setCiclo((c) => (c + 1) % HACES.length), 2600);
     return () => window.clearInterval(t);
-  }, [reducirMovimiento, elegido]);
+  }, [reducirMovimiento, elegido, introLista]);
 
-  const [conWebGL] = useState(hayWebGL);
-  const activo = elegido ?? (reducirMovimiento ? null : HACES[ciclo].slug);
+  const activo = elegido ?? (reducirMovimiento || !introLista ? null : HACES[ciclo].slug);
 
   return (
     <section
@@ -176,7 +185,11 @@ export default function Hero({ onStartDiagnostic, onConsultar }: HeroProps) {
           {conWebGL ? (
             <ErrorDel3D respaldo={FOTO_PRISMA}>
               <Suspense fallback={null}>
-                <PrismaVisual3D rayos={RAYOS_3D} activo={activo ? HACES.findIndex((h) => h.slug === activo) : null} />
+                <PrismaVisual3D
+                  rayos={RAYOS_3D}
+                  activo={activo ? HACES.findIndex((h) => h.slug === activo) : null}
+                  onListo={() => setIntroLista(true)}
+                />
               </Suspense>
             </ErrorDel3D>
           ) : (

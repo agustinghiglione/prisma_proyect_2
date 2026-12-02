@@ -47,6 +47,23 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // necesitar su logo (que tiene su propia licencia de uso).
 const MP_AZUL = '#009EE3';
 
+function BotonVolver({ onClick, texto = 'Pregunta anterior' }: { onClick: () => void; texto?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="mb-5 flex items-center gap-1.5 text-sm font-medium text-ink-soft transition-colors hover:text-primary"
+    >
+      <ArrowLeft size={15} /> {texto}
+    </button>
+  );
+}
+
+const claseOpcion = (elegida: boolean) =>
+  `rounded-2xl border px-5 py-4 text-left text-sm text-ink transition-colors hover:border-primary hover:bg-surface/40 ${
+    elegida ? 'border-primary bg-surface/60 font-medium' : 'border-border bg-white'
+  }`;
+
 export default function DiagnosticoFlow({ onClose }: DiagnosticoFlowProps) {
   useEffect(() => { evento('diagnostico_abierto'); }, []);
   useBodyScrollLock();
@@ -82,7 +99,10 @@ export default function DiagnosticoFlow({ onClose }: DiagnosticoFlowProps) {
   const [agendarAbierto, setAgendarAbierto] = useState(false);
 
   const elegirOpcion = (valor: number) => {
-    const nuevas = [...respuestas, valor];
+    // Se guarda en la posición de la pregunta: si volvió atrás y cambia la
+    // respuesta, se reemplaza y el resto de lo que ya contestó se conserva.
+    const nuevas = [...respuestas];
+    nuevas[preguntaActual] = valor;
     setRespuestas(nuevas);
     if (preguntaActual + 1 < DIMENSIONES.length) {
       setPreguntaActual(preguntaActual + 1);
@@ -191,7 +211,8 @@ export default function DiagnosticoFlow({ onClose }: DiagnosticoFlowProps) {
   }, [paso, diagnosticoId, pagado]);
 
   const elegirOpcion2 = (valor: number) => {
-    const nuevas = [...respuestas2, valor];
+    const nuevas = [...respuestas2];
+    nuevas[preguntaActual2] = valor;
     setRespuestas2(nuevas);
     if (preguntaActual2 + 1 < DIMENSIONES_PARTE2.length) {
       setPreguntaActual2(preguntaActual2 + 1);
@@ -246,6 +267,7 @@ export default function DiagnosticoFlow({ onClose }: DiagnosticoFlowProps) {
         <AnimatePresence mode="wait">
           {paso === 'preguntas' && (
             <motion.div key="preguntas" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              {preguntaActual > 0 && <BotonVolver onClick={() => setPreguntaActual(preguntaActual - 1)} />}
               {preguntaActual === 0 && (
                 <p className="mb-5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
                   <Sparkles size={13} /> Nuevo: diagnóstico 100% online
@@ -272,7 +294,7 @@ export default function DiagnosticoFlow({ onClose }: DiagnosticoFlowProps) {
                   <button
                     key={op.texto}
                     onClick={() => elegirOpcion(op.valor)}
-                    className="rounded-2xl border border-border bg-white px-5 py-4 text-left text-sm text-ink transition-colors hover:border-primary hover:bg-surface/40"
+                    className={claseOpcion(respuestas[preguntaActual] === op.valor)}
                   >
                     {op.texto}
                   </button>
@@ -283,6 +305,14 @@ export default function DiagnosticoFlow({ onClose }: DiagnosticoFlowProps) {
 
           {paso === 'contacto' && (
             <motion.div key="contacto" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <BotonVolver
+                texto="Revisar mis respuestas"
+                onClick={() => {
+                  setError('');
+                  setPreguntaActual(DIMENSIONES.length - 1);
+                  setPaso('preguntas');
+                }}
+              />
               <h3 className="font-heading text-2xl font-bold text-ink">Ya casi está.</h3>
               <p className="mt-2 text-sm text-ink-soft">
                 Un último paso antes de ver tu resultado — también te lo mandamos a este mail.
@@ -508,6 +538,7 @@ export default function DiagnosticoFlow({ onClose }: DiagnosticoFlowProps) {
 
           {paso === 'preguntas-2' && (
             <motion.div key="preguntas-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              {preguntaActual2 > 0 && !enviandoParte2 && <BotonVolver onClick={() => setPreguntaActual2(preguntaActual2 - 1)} />}
               <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-green">
                 <CheckCircle2 size={14} /> Pago confirmado
               </p>
@@ -536,7 +567,7 @@ export default function DiagnosticoFlow({ onClose }: DiagnosticoFlowProps) {
                     <button
                       key={op.texto}
                       onClick={() => elegirOpcion2(op.valor)}
-                      className="rounded-2xl border border-border bg-white px-5 py-4 text-left text-sm text-ink transition-colors hover:border-primary hover:bg-surface/40"
+                      className={claseOpcion(respuestas2[preguntaActual2] === op.valor)}
                     >
                       {op.texto}
                     </button>
