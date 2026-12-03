@@ -70,6 +70,8 @@ export const moduloPorSlug = (slug: string) => MODULOS.find((m) => m.slug === sl
 /** Paquetes que cruzan módulos: la firma Prisma. Nombres para validar con los socios. */
 export interface Paquete {
   nombre: string;
+  /** Etiqueta corta de para quién es. */
+  etiqueta: string;
   paraQuien: string;
   incluye: string[];
   modulos: string[];
@@ -78,6 +80,7 @@ export interface Paquete {
 export const PAQUETES: Paquete[] = [
   {
     nombre: 'Monotributo en piloto automático',
+    etiqueta: 'Para monotributistas',
     paraQuien: 'Monotributistas que facturan seguido.',
     incluye: [
       'Monotributo al día',
@@ -88,18 +91,21 @@ export const PAQUETES: Paquete[] = [
   },
   {
     nombre: 'Tu negocio online',
+    etiqueta: 'Para vender online',
     paraQuien: 'Comercios y servicios sin web, o con una web que no vende.',
     incluye: ['Web en 3 días hábiles', 'Asistente de chat', 'Turnos o pedidos automáticos'],
     modulos: ['tecnologia', 'administracion'],
   },
   {
     nombre: 'Pyme en orden',
+    etiqueta: 'Para pymes con equipo',
     paraQuien: 'Pymes con empleados que quieren tener todo bajo control.',
     incluye: ['Contabilidad y sueldos', 'Circuitos administrativos', 'Tablero mensual con caja, ventas e impuestos'],
     modulos: ['contabilidad', 'administracion', 'tecnologia'],
   },
   {
     nombre: 'Crecer con números',
+    etiqueta: 'Para el próximo salto',
     paraQuien: 'Dueños que preparan el próximo salto.',
     incluye: ['Diagnóstico completo y plan', 'Tablero de indicadores', 'Reunión mensual de seguimiento'],
     modulos: ['estrategia', 'finanzas', 'tecnologia'],

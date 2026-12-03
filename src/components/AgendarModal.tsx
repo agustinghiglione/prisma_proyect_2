@@ -11,6 +11,8 @@ interface AgendarModalProps {
   hizoDiagnosticoInicial?: 'si' | 'no' | 'no_seguro' | '';
   /** Texto con el que arranca el campo de contexto (p. ej. el área elegida). */
   contextoInicial?: string;
+  /** Momento del día ya elegido (manana | mediodia | tarde | cualquiera). */
+  horarioInicial?: string;
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -34,13 +36,14 @@ export default function AgendarModal({
   emailInicial = '',
   hizoDiagnosticoInicial = '',
   contextoInicial = '',
+  horarioInicial = '',
 }: AgendarModalProps) {
   useBodyScrollLock();
   const [nombre, setNombre] = useState(nombreInicial);
   const [email, setEmail] = useState(emailInicial);
   const [telefono, setTelefono] = useState('');
   const [hizoDiagnostico, setHizoDiagnostico] = useState<string>(hizoDiagnosticoInicial);
-  const [horario, setHorario] = useState('');
+  const [horario, setHorario] = useState(horarioInicial);
   const [contexto, setContexto] = useState(contextoInicial);
 
   const [enviando, setEnviando] = useState(false);

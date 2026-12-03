@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Check, Plus, Sparkles } from 'lucide-react';
+import { ArrowRight, Building2, Check, Globe, Plus, Receipt, Sparkles, TrendingUp } from 'lucide-react';
 import { MODULOS, PAQUETES, moduloPorSlug } from '../data/modulos';
+import PaqueteCard from './PaqueteCard';
 import CrucesSection from './CrucesSection';
 import PrismaVivo from './visuals/PrismaVivo';
 
@@ -196,57 +197,89 @@ export default function ArmaTuPrismaSection({ onConsultar }: ArmaTuPrismaSection
 
     <CrucesSection />
 
-    <section id="paquetes" className="bg-sand px-6 pb-20 lg:px-10">
-      <div className="mx-auto max-w-6xl">
-        <div>
+    <section id="paquetes" className="relative overflow-hidden bg-sand px-6 pt-6 pb-24 lg:px-10">
+      {/* Líneas que se dibujan al entrar (adaptado de 21st.dev · Pricing Cards) */}
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        {['22%', '58%'].map((top, i) => (
+          <motion.span
+            key={top}
+            className="absolute right-0 left-0 h-px origin-center bg-primary/10"
+            style={{ top }}
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.9, delay: 0.1 + i * 0.1, ease: [0.16, 1, 0.3, 1] }}
+          />
+        ))}
+        {['12%', '50%', '88%'].map((left, i) => (
+          <motion.span
+            key={left}
+            className="absolute top-0 bottom-0 hidden w-px origin-top bg-primary/[0.07] lg:block"
+            style={{ left }}
+            initial={{ scaleY: 0 }}
+            whileInView={{ scaleY: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 1.1, delay: 0.25 + i * 0.1, ease: [0.16, 1, 0.3, 1] }}
+          />
+        ))}
+      </div>
+
+      <div className="relative mx-auto max-w-6xl">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.5 }}
+          transition={{ duration: 0.6 }}
+          className="mx-auto max-w-2xl text-center"
+        >
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Paquetes Prisma</p>
-          <h3 className="mt-3 font-heading text-3xl font-bold text-primary sm:text-4xl">
-            Combinaciones listas para empezar.
-          </h3>
-          <p className="mt-2 max-w-2xl text-ink-soft">
-            Pensadas para situaciones que vemos seguido. Elegí una y la ajustamos a tu negocio.
+          <h3 className="mt-3 font-heading text-3xl font-bold text-primary sm:text-4xl">Combinaciones listas para empezar.</h3>
+          <p className="mt-3 text-ink-soft">
+            Pensadas para situaciones que vemos seguido. Cada una conecta varias áreas del mismo equipo. Elegí la que se
+            parece a tu negocio y la ajustamos juntos.
           </p>
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {PAQUETES.map((p) => {
-              const activo = paquete === p.nombre;
-              return (
-                <article
-                  key={p.nombre}
-                  className={`flex flex-col rounded-2xl border bg-white p-6 shadow-soft transition-colors ${
-                    activo ? 'border-primary' : 'border-border'
-                  }`}
-                >
-                  <div className="flex h-1.5 overflow-hidden rounded-full">
-                    {p.modulos.map((slug) => (
-                      <span key={slug} className="flex-1" style={{ backgroundColor: moduloPorSlug(slug)?.color }} />
-                    ))}
-                  </div>
-                  <h4 className="mt-5 font-heading text-lg font-semibold text-ink">{p.nombre}</h4>
-                  <p className="mt-1 text-sm text-ink-soft">{p.paraQuien}</p>
-                  <ul className="mt-4 grid gap-1.5">
-                    {p.incluye.map((i) => (
-                      <li key={i} className="flex items-start gap-2 text-sm text-ink">
-                        <Check size={14} strokeWidth={2.5} className="mt-0.5 shrink-0 text-green" />
-                        {i}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-4 text-xs text-ink-soft">
-                    {p.modulos.map((slug) => moduloPorSlug(slug)?.nombre).join(' · ')}
-                  </p>
-                  <div className="mt-auto pt-5">
-                    <button
-                      onClick={() => elegirPaquete(p.nombre, p.modulos)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-primary px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-white"
-                    >
-                      {activo ? 'Elegido' : 'Elegir este paquete'}
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+        </motion.div>
+
+        <div className="mt-12 grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {PAQUETES.map((p, i) => (
+            <PaqueteCard
+              key={p.nombre}
+              paquete={p}
+              indice={i}
+              icono={[Receipt, Globe, Building2, TrendingUp][i] ?? Sparkles}
+              activo={paquete === p.nombre}
+              onElegir={() => elegirPaquete(p.nombre, p.modulos)}
+              onConsultar={() => onConsultar(`Me interesa el paquete "${p.nombre}". Mi negocio es: `)}
+            />
+          ))}
         </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.6 }}
+          transition={{ duration: 0.6, delay: 0.2 }}
+          className="mt-10 flex flex-col items-center justify-between gap-4 rounded-2xl border border-border bg-background/80 px-6 py-5 text-center backdrop-blur sm:flex-row sm:text-left"
+        >
+          <p className="text-sm text-ink-soft">
+            <span className="font-semibold text-ink">¿Ninguna se parece a tu negocio?</span> Armá tu propia combinación o
+            contanos tu caso.
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <button
+              onClick={() => document.querySelector('#arma-tu-prisma')?.scrollIntoView({ behavior: 'smooth' })}
+              className="rounded-full border border-primary px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-white"
+            >
+              Armá tu Prisma
+            </button>
+            <button
+              onClick={() => onConsultar('Quiero contarles mi caso. Mi negocio es: ')}
+              className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5"
+            >
+              Contanos tu caso <ArrowRight size={15} />
+            </button>
+          </div>
+        </motion.div>
       </div>
     </section>
     </>
