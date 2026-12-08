@@ -1,4 +1,4 @@
-import { hayClientes } from './clientes';
+import { testimoniosVisibles } from './clientes';
 
 export interface NavItem {
   label: string;
@@ -10,7 +10,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Servicios', href: '#servicios' },
   { label: 'Armá tu Prisma', href: '#arma-tu-prisma' },
   // "Clientes" aparece solo cuando hay al menos un testimonio aprobado.
-  ...(hayClientes() ? [{ label: 'Clientes', href: '#clientes' }] : []),
+  ...(testimoniosVisibles().length > 0 ? [{ label: 'Clientes', href: '#clientes' }] : []),
   { label: 'Cómo empezar', href: '#contacto' },
 ];
 

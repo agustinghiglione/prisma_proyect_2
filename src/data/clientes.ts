@@ -16,33 +16,31 @@ export interface Testimonio {
 export const TESTIMONIOS: Testimonio[] = [
   {
     texto:
-      'Necesitábamos ordenar procesos y números que veníamos arrastrando. Damian entendió rápido cómo trabajamos y nos dejó todo organizado y fácil de seguir. Hoy tenemos claridad para tomar decisiones y seguir creciendo.',
+      'Necesitábamos ordenar procesos y números que veníamos arrastrando. El equipo de Prisma entendió rápido cómo trabajamos y nos dejó todo organizado y fácil de seguir. Hoy tenemos claridad para tomar decisiones y seguir creciendo.',
     nombre: 'Valeria Urdaniz',
     detalle: 'Técnica en Comercio Exterior y Aduanas · Immabot',
     modulos: ['administracion', 'tecnologia'],
-    aprobado: false,
+    aprobado: true,
   },
   {
     texto:
       'Antes respondía mensajes y anotaba turnos entre cliente y cliente. Prisma automatizó los turnos desde la web y desde Instagram, el pedido de reseña después de cada turno y las respuestas a las consultas de siempre; las que necesitan mi respuesta me llegan a mí. Hoy me dedico a lo que sé hacer y a seguir mejorando.',
+    nombre: 'Peluquería EyG',
+    detalle: 'Peluquería · Ciudad de Buenos Aires',
+    modulos: ['tecnologia', 'administracion'],
+    aprobado: true,
+  },
+  {
+    texto:
+      'Prisma trabajó directamente con el líder de cada equipo. Se tomaron el tiempo de entender qué necesitaba cada área antes de proponer una solución, y nos fueron entregando por etapas para que pudiéramos probar y opinar. Hoy tenemos procesos más claros y herramientas que el equipo usa todos los días.',
     nombre: '[Nombre]',
-    detalle: '[Peluquería · ciudad]',
+    detalle: 'CEO & Head of Administration · Above Us',
     modulos: ['tecnologia', 'administracion'],
     aprobado: false,
   },
 ];
 
-/** Proyecto del equipo: tucvonline. La reseña tiene que ser real y aprobada. */
-export const TUCVONLINE = {
-  url: 'https://tucvonline.com/?utm_source=consultoraprisma&utm_medium=web&utm_campaign=clientes',
-  resena: '[Reseña real de un usuario de tucvonline]',
-  autor: '[Nombre del usuario]',
-  aprobado: false,
-};
-
 const enLocal = import.meta.env.DEV;
 
 /** Lo que se muestra: todo en local (con marca de borrador), solo lo aprobado publicado. */
 export const testimoniosVisibles = () => TESTIMONIOS.filter((t) => t.aprobado || enLocal);
-export const tucvonlineVisible = () => TUCVONLINE.aprobado || enLocal;
-export const hayClientes = () => testimoniosVisibles().length > 0 || tucvonlineVisible();

@@ -1,10 +1,11 @@
+import TestimoniosCarrusel from './TestimoniosCarrusel';
 import { FileSignature, Gauge, Lock, MessagesSquare, Users, Wallet } from 'lucide-react';
 
 /**
  * Confianza sin caras (mientras el equipo decide si se muestra): solo
- * compromisos que ya son ciertos hoy y que el visitante puede comprobar.
- * No agregar cifras de clientes, testimonios ni plazos de respuesta que no
- * estén confirmados.
+ * compromisos que ya son ciertos hoy y que el visitante puede comprobar,
+ * y abajo las reseñas aprobadas de clientes en carrusel (data/clientes.ts).
+ * No agregar cifras de clientes ni plazos de respuesta que no estén confirmados.
  */
 const ITEMS = [
   {
@@ -60,6 +61,7 @@ export default function ConfianzaSection() {
           ))}
         </div>
 
+        <TestimoniosCarrusel />
       </div>
     </section>
   );

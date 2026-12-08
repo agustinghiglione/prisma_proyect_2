@@ -1,18 +1,9 @@
 import { useState } from 'react';
 import { evento } from '../lib/analytics';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  ArrowRight,
-  Bot,
-  CalendarCheck,
-  Check,
-  CheckCircle2,
-  Loader2,
-  ScanSearch,
-  UserRound,
-} from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, Loader2, ScanSearch } from 'lucide-react';
 import WebEnTresDias from './tecnologia/WebEnTresDias';
-import SistemasPrisma from './tecnologia/SistemasPrisma';
+import AsistentesPrisma from './tecnologia/AsistentesPrisma';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -37,13 +28,6 @@ const INFORME = [
   'El presupuesto de la nueva versión',
 ];
 
-/** Cómo trabaja el asistente: lo que da confianza a un dueño de negocio. */
-const PRINCIPIOS = [
-  { icon: Bot, titulo: 'Conoce tu negocio', texto: 'Lo armamos con tus productos, precios, horarios y la forma en que hablás con tus clientes.' },
-  { icon: UserRound, titulo: 'Vos decidís cuándo entra una persona', texto: 'Si no está seguro, te consulta o deriva la consulta a tu encargado antes de responder.' },
-  { icon: CalendarCheck, titulo: 'Hace el seguimiento', texto: 'Le avisa al cliente cómo sigue su pedido y retoma los presupuestos que quedaron sin respuesta.' },
-];
-
 interface TecnologiaSectionProps {
   onConsultar: (contexto: string) => void;
 }
@@ -51,7 +35,7 @@ interface TecnologiaSectionProps {
 /**
  * Destacados de Tecnología. Muestra en vez de prometer:
  *  1. Web en 3 días: un navegador que arma una web día por día.
- *  2. Soluciones a medida: un asistente que conoce el negocio y automatizaciones.
+ *  2. Soluciones a medida: asistentes con IA, contados por la tarea que resuelven.
  *  3. Análisis gratis de una web existente: tarjeta compacta que se despliega.
  */
 export default function TecnologiaSection({ onConsultar }: TecnologiaSectionProps) {
@@ -121,30 +105,18 @@ export default function TecnologiaSection({ onConsultar }: TecnologiaSectionProp
           <div className="pointer-events-none absolute -top-32 -right-24 h-80 w-80 rounded-full bg-gold/10 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-32 -left-24 h-80 w-80 rounded-full bg-primary/40 blur-3xl" />
           <div className="relative mx-auto max-w-2xl text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">Soluciones a medida</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">Soluciones a medida · Asistentes con IA</p>
             <h3 className="mt-3 font-heading text-2xl font-bold text-white sm:text-4xl">
-              Un asistente que conoce tu negocio y trabaja con vos.
+              Elegí una tarea que hoy te saca tiempo. La resuelve un asistente.
             </h3>
             <p className="mt-4 leading-relaxed text-white/75">
-              No es un contestador automático. Entiende cada consulta, responde como lo harías vos,
-              hace el seguimiento de tus clientes y, cuando hace falta una persona, te consulta a vos
-              o se la pasa a tu encargado.
+              Armamos asistentes con la información de tu negocio que atienden, hacen el seguimiento
+              y ayudan a tu equipo. Tocá cada uno para ver cómo trabaja.
             </p>
           </div>
           <div className="relative mt-10">
-            <SistemasPrisma onConsultar={() => onConsultar('Quiero automatizar esto en mi negocio: ')} />
+            <AsistentesPrisma onConsultar={() => onConsultar('Quiero un asistente para esta tarea de mi negocio: ')} />
           </div>
-          <ul className="relative mt-10 grid gap-3 border-t border-white/10 pt-8 sm:grid-cols-3">
-            {PRINCIPIOS.map(({ icon: Icon, titulo, texto }) => (
-              <li key={titulo} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-4">
-                <Icon size={18} strokeWidth={1.75} className="mt-0.5 shrink-0 text-gold" />
-                <span>
-                  <span className="block font-heading text-sm font-semibold text-white">{titulo}</span>
-                  <span className="mt-1 block text-sm leading-relaxed text-white/70">{texto}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
         </motion.article>
 
         {/* 3 · Análisis de una web existente */}

@@ -8,7 +8,6 @@ import TransicionColor from './components/TransicionColor';
 import ComoTrabajamosSection from './components/ComoTrabajamosSection';
 import ContactoSection from './components/ContactoSection';
 import ArmaTuPrismaSection from './components/ArmaTuPrismaSection';
-import ClientesSection from './components/ClientesSection';
 import ConfianzaSection from './components/ConfianzaSection';
 import FaqSection from './components/FaqSection';
 import Footer from './components/Footer';
@@ -57,7 +56,6 @@ function App() {
         {/* Armá tu Prisma incluye, en este orden, la firma Prisma (cruces) y los paquetes */}
         <ArmaTuPrismaSection onConsultar={openConsulta} />
         <ContactoSection onStartDiagnostic={openDiagnostic} />
-        <ClientesSection />
         <ConfianzaSection />
         <FaqSection />
       </main>
