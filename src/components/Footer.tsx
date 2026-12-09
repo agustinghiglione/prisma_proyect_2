@@ -55,7 +55,7 @@ export default function Footer() {
       </div>
 
       <div className="mx-auto mt-8 flex max-w-6xl flex-col items-center gap-4 border-t border-white/10 pt-6 text-xs sm:flex-row sm:justify-between">
-        <p className="text-white/40">© {new Date().getFullYear()} Consultora Prisma. Todos los derechos reservados.</p>
+        <p className="text-white/40">© 2025 Consultora Prisma. Todos los derechos reservados.</p>
         <button onClick={() => setLegalAbierto(true)} className="hover:text-white">
           Privacidad y Términos
         </button>

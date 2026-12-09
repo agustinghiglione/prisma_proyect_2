@@ -33,10 +33,10 @@ export const TESTIMONIOS: Testimonio[] = [
   {
     texto:
       'Prisma trabajó directamente con el líder de cada equipo. Se tomaron el tiempo de entender qué necesitaba cada área antes de proponer una solución, y nos fueron entregando por etapas para que pudiéramos probar y opinar. Hoy tenemos procesos más claros y herramientas que el equipo usa todos los días.',
-    nombre: '[Nombre]',
+    nombre: 'Damian',
     detalle: 'CEO & Head of Administration · Above Us',
     modulos: ['tecnologia', 'administracion'],
-    aprobado: false,
+    aprobado: true,
   },
 ];
 
